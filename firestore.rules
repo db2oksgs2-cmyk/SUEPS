@@ -1,0 +1,306 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'db2ok.sgs2@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints (synchronized with firebase-blueprint.json) ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role in ['analista', 'admin'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCommitteeList(data) {
+      return data.keys().hasAll(['name', 'committee', 'responsible', 'status', 'notes', 'companies', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'committee', 'responsible', 'status', 'notes', 'companies', 'ownerId', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.committee is string && data.committee.size() >= 2 && data.committee.size() <= 120 &&
+        data.responsible is string && data.responsible.size() >= 2 && data.responsible.size() <= 100 &&
+        data.status in ['Em levantamento', 'Em análise', 'Validada', 'Arquivada'] &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.companies is list && data.companies.size() <= 100 &&
+        (data.companies.size() == 0 || data.companies[0] is map) &&
+        isValidId(data.ownerId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyEvidence(data) {
+      return data.keys().hasAll(['cnpj', 'companyName', 'type', 'description', 'sourceRef', 'authorId', 'authorName', 'createdAt']) &&
+        data.keys().hasOnly(['cnpj', 'companyName', 'type', 'description', 'sourceRef', 'authorId', 'authorName', 'createdAt']) &&
+        data.cnpj is string && data.cnpj.size() >= 14 && data.cnpj.size() <= 18 &&
+        data.companyName is string && data.companyName.size() >= 2 && data.companyName.size() <= 180 &&
+        data.type in [
+          'Participação em comitê anterior',
+          'Vaga publicada para ocupação',
+          'Parceria SENAI regional',
+          'Porte industrial relevante',
+          'Outro registro técnico'
+        ] &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 800 &&
+        data.sourceRef is string && data.sourceRef.size() <= 240 &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSenaiCourse(data) {
+      return data.keys().hasAll(['name', 'area', 'eixo', 'workloadHours', 'occupations', 'visibility', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['name', 'area', 'eixo', 'workloadHours', 'occupations', 'visibility', 'updatedBy', 'createdAt', 'updatedAt']) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 140 &&
+        data.area is string && data.area.size() >= 2 && data.area.size() <= 100 &&
+        data.eixo is string && data.eixo.size() >= 2 && data.eixo.size() <= 100 &&
+        data.workloadHours is number && data.workloadHours >= 40 && data.workloadHours <= 5000 &&
+        data.occupations is list && data.occupations.size() <= 30 &&
+        (data.occupations.size() == 0 || data.occupations[0] is map) &&
+        data.visibility == 'workspace' &&
+        isValidId(data.updatedBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDataSourceRecord(data) {
+      return data.keys().hasAll(['code', 'name', 'provider', 'status', 'periods', 'lastUpdatedLabel', 'coverage', 'notes', 'visibility', 'updatedBy', 'updatedAt']) &&
+        data.keys().hasOnly(['code', 'name', 'provider', 'status', 'periods', 'lastUpdatedLabel', 'coverage', 'notes', 'visibility', 'updatedBy', 'updatedAt']) &&
+        data.code is string && data.code.size() >= 2 && data.code.size() <= 40 && data.code.matches('^[A-Z0-9_]+$') &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 160 &&
+        data.provider is string && data.provider.size() >= 2 && data.provider.size() <= 100 &&
+        data.status in ['Validada', 'Em implantação', 'Não conectada', 'Com falha'] &&
+        data.periods is string && data.periods.size() >= 1 && data.periods.size() <= 120 &&
+        data.lastUpdatedLabel is string && data.lastUpdatedLabel.size() >= 1 && data.lastUpdatedLabel.size() <= 80 &&
+        data.coverage is string && data.coverage.size() <= 240 &&
+        data.notes is string && data.notes.size() <= 600 &&
+        data.visibility == 'workspace' &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidImportBatch(data) {
+      return data.keys().hasAll(['importType', 'fileName', 'sourceCode', 'year', 'replaceExisting', 'rowsRead', 'rowsValid', 'rowsRejected', 'records', 'visibility', 'authorId', 'authorName', 'createdAt']) &&
+        data.keys().hasOnly(['importType', 'fileName', 'sourceCode', 'year', 'replaceExisting', 'rowsRead', 'rowsValid', 'rowsRejected', 'records', 'visibility', 'authorId', 'authorName', 'createdAt']) &&
+        data.importType in ['emprego', 'cnpj', 'pib'] &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+        data.sourceCode is string && data.sourceCode.size() >= 2 && data.sourceCode.size() <= 40 &&
+        data.year is number && data.year >= 2000 && data.year <= 2035 &&
+        data.replaceExisting is bool &&
+        data.rowsRead is number && data.rowsRead >= 0 && data.rowsRead <= 5000 &&
+        data.rowsValid is number && data.rowsValid >= 0 && data.rowsValid <= 5000 &&
+        data.rowsRejected is number && data.rowsRejected >= 0 && data.rowsRejected <= 5000 &&
+        data.records is list && data.records.size() <= 200 &&
+        (data.records.size() == 0 || data.records[0] is map) &&
+        data.visibility == 'workspace' &&
+        isValidId(data.authorId) &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidComite2027Version(data) {
+      return data.keys().hasAll(['label', 'status', 'lineCount', 'competencias', 'importedAtLabel', 'summaryRows', 'visibility', 'authorId', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['label', 'status', 'lineCount', 'competencias', 'importedAtLabel', 'summaryRows', 'visibility', 'authorId', 'createdAt', 'updatedAt']) &&
+        data.label is string && data.label.size() >= 3 && data.label.size() <= 160 &&
+        data.status in ['Ativa', 'Substituída'] &&
+        data.lineCount is number && data.lineCount >= 1 && data.lineCount <= 5000000 &&
+        data.competencias is string && data.competencias.size() >= 3 && data.competencias.size() <= 80 &&
+        data.importedAtLabel is string && data.importedAtLabel.size() >= 4 && data.importedAtLabel.size() <= 40 &&
+        data.summaryRows is list && data.summaryRows.size() <= 150 &&
+        (data.summaryRows.size() == 0 || data.summaryRows[0] is map) &&
+        data.visibility == 'workspace' &&
+        isValidId(data.authorId) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: admins (read-only registry, no client writes) ---
+    match /admins/{adminId} {
+      allow get: if isVerifiedUser() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: users (strict PII isolation, anti-privilege-escalation) ---
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (incoming().role == 'analista' || isAdmin());
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- Collection: committee_lists ---
+    match /committee_lists/{listId} {
+      allow get: if isVerifiedUser() && isValidId(listId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(listId) &&
+        isValidCommitteeList(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(listId) &&
+        isValidCommitteeList(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerId == request.auth.uid &&
+            existing().status != 'Arquivada' &&
+            (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['companies', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['name', 'committee', 'responsible', 'notes', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerifiedUser() && isValidId(listId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: company_evidences ---
+    match /company_evidences/{evidenceId} {
+      allow get: if isVerifiedUser() && isValidId(evidenceId) && (existing().authorId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.authorId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(evidenceId) &&
+        isValidCompanyEvidence(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(evidenceId) && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: senai_courses (workspace read, admin governance on writes) ---
+    match /senai_courses/{courseId} {
+      allow get: if isVerifiedUser() && isValidId(courseId) && (existing().visibility == 'workspace' || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.visibility == 'workspace' || isAdmin());
+      allow create: if isAdmin() &&
+        isValidId(courseId) &&
+        isValidSenaiCourse(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(courseId) &&
+        isValidSenaiCourse(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'area', 'eixo', 'workloadHours', 'occupations', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    // --- Collection: data_sources (workspace read, admin writes) ---
+    match /data_sources/{sourceId} {
+      allow get: if isVerifiedUser() && isValidId(sourceId) && (existing().visibility == 'workspace' || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.visibility == 'workspace' || isAdmin());
+      allow create: if isAdmin() &&
+        isValidId(sourceId) &&
+        isValidDataSourceRecord(incoming()) &&
+        incoming().code == sourceId &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(sourceId) &&
+        isValidDataSourceRecord(incoming()) &&
+        incoming().code == existing().code &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'periods', 'lastUpdatedLabel', 'coverage', 'notes', 'updatedBy', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(sourceId);
+    }
+
+    // --- Collection: import_batches (append-only admin loads) ---
+    match /import_batches/{batchId} {
+      allow get: if isVerifiedUser() && isValidId(batchId) && (existing().visibility == 'workspace' || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.visibility == 'workspace' || isAdmin());
+      allow create: if isAdmin() &&
+        isValidId(batchId) &&
+        isValidImportBatch(incoming()) &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(batchId);
+    }
+
+    // --- Collection: comites_2027_versions (atomic admin versioning) ---
+    match /comites_2027_versions/{versionId} {
+      allow get: if isVerifiedUser() && isValidId(versionId) && (existing().visibility == 'workspace' || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.visibility == 'workspace' || isAdmin());
+      allow create: if isAdmin() &&
+        isValidId(versionId) &&
+        isValidComite2027Version(incoming()) &&
+        incoming().status == 'Ativa' &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(versionId) &&
+        isValidComite2027Version(incoming()) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().status == 'Substituída' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(versionId);
+    }
+  }
+}

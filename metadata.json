@@ -1,0 +1,6 @@
+{
+  "name": "Painel Nacional — Emprego e Empresas",
+  "description": "Painel analítico territorial do SENAI Itinerário Nacional para consulta de vínculos da RAIS, movimentação do Novo Caged, empresas candidatas por CNPJ, listas por comitê, contexto econômico e referências CBO/CNAE/Cursos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

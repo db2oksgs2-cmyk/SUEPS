@@ -1,0 +1,156 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil autenticado do usuário do Painel Nacional.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["analista", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "CommitteeList": {
+      "title": "CommitteeList",
+      "description": "Lista curada de empresas candidatas agrupadas por comitê técnico setorial.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "committee": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "responsible": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Em levantamento", "Em análise", "Validada", "Arquivada"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "companies": { "type": "array", "description": "Lista limitada (máx. 100) de estabelecimentos vinculados." },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "committee", "responsible", "status", "companies", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CompanyEvidence": {
+      "title": "CompanyEvidence",
+      "description": "Evidência qualitativa de aderência registrada para um estabelecimento candidato.",
+      "type": "object",
+      "properties": {
+        "cnpj": { "type": "string", "minLength": 14, "maxLength": 18 },
+        "companyName": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "type": { "type": "string", "enum": ["Participação em comitê anterior", "Vaga publicada para ocupação", "Parceria SENAI regional", "Porte industrial relevante", "Outro registro técnico"] },
+        "description": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "sourceRef": { "type": "string", "maxLength": 240 },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cnpj", "companyName", "type", "description", "authorId", "authorName", "createdAt"]
+    },
+    "SenaiCourse": {
+      "title": "SenaiCourse",
+      "description": "Curso técnico SENAI com associações de ocupações CBO e status de validação.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "area": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "eixo": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "workloadHours": { "type": "number" },
+        "occupations": { "type": "array", "description": "Lista limitada (máx. 30) de correspondências CBO." },
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "area", "eixo", "workloadHours", "occupations", "visibility", "updatedBy", "createdAt", "updatedAt"]
+    },
+    "DataSourceRecord": {
+      "title": "DataSourceRecord",
+      "description": "Registro administrativo de situação e carga de uma fonte oficial de dados.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[A-Z0-9_]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "provider": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Validada", "Em implantação", "Não conectada", "Com falha"] },
+        "periods": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lastUpdatedLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "coverage": { "type": "string", "maxLength": 240 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "name", "provider", "status", "periods", "lastUpdatedLabel", "visibility", "updatedBy", "updatedAt"]
+    },
+    "ImportBatch": {
+      "title": "ImportBatch",
+      "description": "Histórico e registros resumidos de cargas CSV realizadas em Importar Dados.",
+      "type": "object",
+      "properties": {
+        "importType": { "type": "string", "enum": ["emprego", "cnpj", "pib"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "sourceCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "year": { "type": "number" },
+        "replaceExisting": { "type": "boolean" },
+        "rowsRead": { "type": "number" },
+        "rowsValid": { "type": "number" },
+        "rowsRejected": { "type": "number" },
+        "records": { "type": "array", "description": "Registros validados (máx. 200 por lote)." },
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["importType", "fileName", "sourceCode", "year", "replaceExisting", "rowsRead", "rowsValid", "rowsRejected", "records", "visibility", "authorId", "authorName", "createdAt"]
+    },
+    "Comite2027Version": {
+      "title": "Comite2027Version",
+      "description": "Versão validada da carga do Novo Caged dedicada à aba Comitês 2027.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "status": { "type": "string", "enum": ["Ativa", "Substituída"] },
+        "lineCount": { "type": "number" },
+        "competencias": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "importedAtLabel": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "summaryRows": { "type": "array", "description": "Agregados validados por comitê/UF/CBO (máx. 150)." },
+        "visibility": { "type": "string", "enum": ["workspace"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["label", "status", "lineCount", "competencias", "importedAtLabel", "summaryRows", "visibility", "authorId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfis de usuários com isolamento estrito de PII (somente dono ou admin)."
+    },
+    "/committee_lists/{listId}": {
+      "schema": { "$ref": "#/entities/CommitteeList" },
+      "description": "Listas de empresas candidatas agrupadas por comitê."
+    },
+    "/company_evidences/{evidenceId}": {
+      "schema": { "$ref": "#/entities/CompanyEvidence" },
+      "description": "Evidências qualitativas de aderência por empresa candidata."
+    },
+    "/senai_courses/{courseId}": {
+      "schema": { "$ref": "#/entities/SenaiCourse" },
+      "description": "Cadastro de cursos técnicos SENAI e correspondências CBO."
+    },
+    "/data_sources/{sourceId}": {
+      "schema": { "$ref": "#/entities/DataSourceRecord" },
+      "description": "Situação e histórico administrativo das 9 fontes de dados."
+    },
+    "/import_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/ImportBatch" },
+      "description": "Lotes de importação de CSV (emprego, CNPJ e PIB territorial)."
+    },
+    "/comites_2027_versions/{versionId}": {
+      "schema": { "$ref": "#/entities/Comite2027Version" },
+      "description": "Histórico de versões atômicas da carga Novo Caged para Comitês 2027."
+    }
+  }
+}

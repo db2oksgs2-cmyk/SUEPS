@@ -1,0 +1,81 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bg-canvas: #F9F8F5;
+    --bg-sidebar: #F4F2EC;
+    --bg-surface: #FFFFFF;
+    --border-hairline: #E5E2D9;
+    --border-strong: #D3CFC3;
+    --text-primary: #1C1D1B;
+    --text-secondary: #5B5D56;
+    --text-muted: #84867E;
+    --accent-teal: #145348;
+    --accent-teal-hover: #0F3F37;
+    --accent-teal-soft: #E8F0EC;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+.font-editorial {
+  font-family: 'Fraunces', Georgia, serif;
+  font-variation-settings: "opsz" 48;
+}
+
+.font-mono-code {
+  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial soft watercolor corner washes matching the reference KPI cards */
+.kpi-wash-sage {
+  background:
+    radial-gradient(circle at 92% 14%, rgba(20, 83, 72, 0.10) 0%, rgba(20, 83, 72, 0.03) 34%, transparent 64%),
+    linear-gradient(180deg, #FFFFFF 0%, #FAF9F6 100%);
+}
+
+.kpi-wash-slate {
+  background:
+    radial-gradient(circle at 92% 14%, rgba(100, 116, 139, 0.14) 0%, rgba(148, 163, 184, 0.05) 34%, transparent 64%),
+    linear-gradient(180deg, #FFFFFF 0%, #FAF9F6 100%);
+}
+
+.kpi-wash-rose {
+  background:
+    radial-gradient(circle at 92% 14%, rgba(180, 110, 96, 0.13) 0%, rgba(180, 110, 96, 0.04) 36%, transparent 65%),
+    linear-gradient(180deg, #FFFFFF 0%, #FAF9F6 100%);
+}
+
+.kpi-wash-amber {
+  background:
+    radial-gradient(circle at 92% 14%, rgba(196, 152, 92, 0.15) 0%, rgba(196, 152, 92, 0.04) 36%, transparent 65%),
+    linear-gradient(180deg, #FFFFFF 0%, #FAF9F6 100%);
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D5D2C8;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B8B4A7;
+}
